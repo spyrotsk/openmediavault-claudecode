@@ -1,0 +1,15 @@
+version: "1.0"
+type: component
+data:
+  name: omv-services-claudecode-logs-text-page
+  type: textPage
+  config:
+    hasCopyToClipboardButton: true
+    hasReloadButton: true
+    request:
+      service: ClaudeCode
+      get:
+        method: getLogs
+    buttons:
+      - template: back
+        url: "/services/claudecode"

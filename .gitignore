@@ -1,0 +1,7 @@
+/debian/openmediavault-claudecode/
+/debian/files
+/debian/.debhelper/
+/debian/*.debhelper
+/debian/*.log
+/debian/*.substvars
+*.deb

@@ -1,0 +1,50 @@
+{%- set home = salt['user.info'](config.username).home -%}
+{%- set sf_path = salt['omv_conf.get_sharedfolder_path'](config.sharedfolderref) -%}
+{%- set sf_mnt_path = salt['omv_conf.get_sharedfolder_mount_path'](config.sharedfolderref) -%}
+{{ pillar['headers']['multiline'] -}}
+[Unit]
+Description=Claude Code Remote Control
+Documentation=https://code.claude.com/docs/en/remote-control
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor="{{ sf_mnt_path | escape_percent }}"
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+User={{ config.username }}
+WorkingDirectory={{ sf_path | escape_percent }}
+UMask=0002
+Environment=SHELL=/bin/bash
+Environment=LANG=C.UTF-8
+Environment="PATH={{ home | escape_percent }}/.local/bin:/usr/local/bin:/usr/bin:/bin"
+# Updates are installed via apt.
+Environment=DISABLE_AUTOUPDATER=1
+# Use the ripgrep of Debian, the bundled one had problems with the 16 KiB
+# memory pages of the Raspberry Pi 5.
+Environment=USE_BUILTIN_RIPGREP=0
+ExecStart=claude remote-control
+{%- if config.sessionname | length > 0 %} --name "{{ config.sessionname }}"{% endif %} --spawn {{ config.spawnmode }}
+{%- if config.spawnmode != 'session' %} --capacity {{ config.capacity }}{% endif %} --permission-mode {{ config.permissionmode }}
+# Same as pressing Ctrl+C in a terminal.
+KillSignal=SIGINT
+KillMode=mixed
+TimeoutStopSec=30
+SuccessExitStatus=130 143
+Restart=always
+RestartSec=15
+RestartSteps=6
+RestartMaxDelaySec=600
+# The NAS services take precedence over Claude Code.
+Nice=5
+OOMScoreAdjust=500
+{%- if config.confine | to_bool %}
+# Everything except the shared folder and the home directory is read-only.
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+ReadWritePaths="{{ home | escape_percent }}" "{{ sf_path | escape_percent }}"
+{%- endif %}
+
+[Install]
+WantedBy=multi-user.target

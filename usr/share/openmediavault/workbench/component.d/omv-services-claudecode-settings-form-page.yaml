@@ -1,0 +1,147 @@
+version: "1.0"
+type: component
+data:
+  name: omv-services-claudecode-settings-form-page
+  type: formPage
+  config:
+    request:
+      service: ClaudeCode
+      get:
+        method: get
+      post:
+        method: set
+    fields:
+      - type: hint
+        hintType: info
+        dismissible: true
+        stateId: 6d6b8f0e-2f5c-4d8e-9a3b-0c1f6c1f7a52
+        text: _("To get started, press <em>Install / Update</em>, then select the shared folder, save and apply the changes. Run <em>sudo omv-claude-code setup</em> once in a terminal to sign in, and finally enable the service here.")
+      - type: checkbox
+        name: enable
+        label: _("Enabled")
+        value: false
+      - type: sharedFolderSelect
+        name: sharedfolderref
+        label: _("Shared folder")
+        hint: _("The folder Claude Code works in. The selected user needs read/write access.")
+        hasEmptyOption: true
+        value: ""
+        validators:
+          requiredIf:
+            operator: truthy
+            arg0:
+              prop: enable
+      - type: select
+        name: username
+        label: _("Run as user")
+        hint: _("Claude Code gets the permissions of this user. Run the setup again after changing it.")
+        value: claude-code
+        store:
+          proxy:
+            service: ClaudeCode
+            get:
+              method: getUsers
+        validators:
+          required: true
+      - type: checkbox
+        name: confine
+        label: _("Protect the system")
+        hint: _("Only the shared folder and the home directory of the user are writable, and sudo is blocked. Other files stay readable if the user has access to them.")
+        value: true
+      - type: divider
+        title: _("Sessions")
+      - type: textInput
+        name: sessionname
+        label: _("Session name")
+        hint: _("Shown in the session list of the Claude apps. Leave empty to use automatic names.")
+        value: ""
+        validators:
+          maxLength: 64
+          pattern:
+            pattern: "^([A-Za-z0-9][A-Za-z0-9 ._@()-]*)?$"
+            errorData: _("Start with a letter or digit. Only letters without accents, digits, spaces and . _ @ ( ) - are allowed.")
+      - type: select
+        name: permissionmode
+        label: _("Permission mode")
+        value: default
+        store:
+          data:
+            - [default, _("Ask before edits and commands")]
+            - [acceptEdits, _("Accept file edits automatically")]
+            - [plan, _("Plan only")]
+            - [auto, _("Automatic")]
+            - [dontAsk, _("Deny everything that is not allowed in advance")]
+      - type: select
+        name: spawnmode
+        label: _("Spawn mode")
+        value: same-dir
+        store:
+          data:
+            - [same-dir, _("All sessions share the folder")]
+            - [worktree, _("One git worktree per session")]
+            - [session, _("Single session")]
+      - type: numberInput
+        name: capacity
+        label: _("Max. sessions")
+        hint: _("Every session needs memory. Keep this low on a Raspberry Pi. Ignored in single session mode.")
+        value: 4
+        validators:
+          min: 1
+          max: 32
+          patternType: integer
+          required: true
+      - type: divider
+        title: _("Installation")
+      - type: select
+        name: channel
+        label: _("Release channel")
+        hint: _("Save and apply, then press <em>Install / Update</em> to switch the channel.")
+        value: stable
+        store:
+          data:
+            - [stable, _("Stable (about one week behind)")]
+            - [latest, _("Latest")]
+    buttons:
+      - text: _("Install / Update")
+        execute:
+          type: taskDialog
+          taskDialog:
+            config:
+              title: _("Install / Update")
+              startOnInit: true
+              request:
+                service: ClaudeCode
+                method: installBg
+      - text: _("Restart")
+        enabledConstraint:
+          operator: truthy
+          arg0:
+            prop: enable
+        execute:
+          type: request
+          request:
+            service: ClaudeCode
+            method: restart
+            progressMessage: _("Please wait ...")
+            successNotification: _("The service has been restarted.")
+      - text: _("Uninstall")
+        confirmationDialogConfig:
+          template: confirmation-danger
+          message: _("Do you really want to remove Claude Code? Logins and session history are kept.")
+        execute:
+          type: taskDialog
+          taskDialog:
+            config:
+              title: _("Uninstall")
+              startOnInit: true
+              request:
+                service: ClaudeCode
+                method: uninstallBg
+      - template: cancel
+        execute:
+          type: url
+          url: "/services/claudecode"
+      - template: submit
+        execute:
+          type: url
+          url: "/services/claudecode"

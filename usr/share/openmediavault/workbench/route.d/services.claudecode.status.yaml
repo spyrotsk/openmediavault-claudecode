@@ -1,0 +1,6 @@
+version: "1.0"
+type: route
+data:
+  url: "/services/claudecode/status"
+  title: _("Status")
+  component: omv-services-claudecode-status-text-page

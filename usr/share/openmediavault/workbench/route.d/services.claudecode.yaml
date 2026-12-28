@@ -1,0 +1,6 @@
+version: "1.0"
+type: route
+data:
+  url: "/services/claudecode"
+  title: _("Claude Code")
+  component: omv-services-claudecode-navigation-page

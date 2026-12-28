@@ -1,0 +1,7 @@
+version: "1.0"
+type: navigation-item
+data:
+  path: "services.claudecode"
+  text: _("Claude Code")
+  icon: "mdi:robot-outline"
+  url: "/services/claudecode"

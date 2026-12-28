@@ -1,0 +1,6 @@
+version: "1.0"
+type: route
+data:
+  url: "/services/claudecode/logs"
+  title: _("Logs")
+  component: omv-services-claudecode-logs-text-page

@@ -1,0 +1,46 @@
+#!/bin/sh
+#
+# This file is part of openmediavault-claudecode.
+#
+# @license   https://www.gnu.org/licenses/gpl.html GPL Version 3
+# @author    spyrotsk
+# @copyright Copyright (c) 2026 spyrotsk
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+set -e
+
+case "$1" in
+	remove|purge)
+		rm -f /etc/systemd/system/claude-code-remote.service
+		systemctl daemon-reload || true
+		dpkg-trigger update-workbench || true
+	;;
+esac
+
+if [ "$1" = "purge" ]; then
+	if [ -f /usr/share/openmediavault/scripts/helper-functions ]; then
+		. /etc/default/openmediavault
+		. /usr/share/openmediavault/scripts/helper-functions
+		omv_config_delete "/config/services/claudecode"
+	fi
+	# Removes the dedicated user with its login and session history. The
+	# shared folder and the homes of other users are never touched.
+	if id claude-code >/dev/null 2>&1; then
+		userdel claude-code || true
+	fi
+	rm -rf /var/lib/claude-code
+fi
+
+exit 0

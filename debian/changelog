@@ -1,0 +1,13 @@
+openmediavault-claudecode (8.0.1-1) stable; urgency=low
+
+  * Provide the translation template and complete the Italian translation.
+  * Translate the documentation to English.
+  * Add license headers and align the packaging with the official plugins.
+
+ -- spyrotsk <441694+spyrotsk@users.noreply.github.com>  Mon, 28 Dec 2026 23:30:00 +0000
+
+openmediavault-claudecode (8.0.0) stable; urgency=low
+
+  * Initial release.
+
+ -- spyrotsk <441694+spyrotsk@users.noreply.github.com>  Mon, 28 Dec 2026 12:00:00 +0000

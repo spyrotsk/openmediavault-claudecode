@@ -1,0 +1,226 @@
+#!/bin/bash
+#
+# This file is part of openmediavault-claudecode.
+#
+# @license   https://www.gnu.org/licenses/gpl.html GPL Version 3
+# @author    spyrotsk
+# @copyright Copyright (c) 2026 spyrotsk
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program. If not, see <https://www.gnu.org/licenses/>.
+# Helper of the openmediavault-claudecode plugin.
+set -u
+
+UNIT=claude-code-remote.service
+KEY=/etc/apt/keyrings/claude-code.asc
+LIST=/etc/apt/sources.list.d/claude-code.list
+# https://code.claude.com/docs/en/setup#install-with-linux-package-managers
+KEY_URL=https://downloads.claude.ai/keys/claude-code.asc
+KEY_FPR=31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE
+REPO_URL=https://downloads.claude.ai/claude-code/apt
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+have_claude() { command -v claude >/dev/null 2>&1; }
+
+load_config() {
+	local json ref
+	json=$(omv-confdbadm read conf.service.claudecode) || die "Can not read the plugin configuration."
+	CHANNEL=$(jq -r .channel <<<"$json")
+	RUN_USER=$(jq -r .username <<<"$json")
+	ENABLED=$(jq -r .enable <<<"$json")
+	SPAWN=$(jq -r .spawnmode <<<"$json")
+	ref=$(jq -r .sharedfolderref <<<"$json")
+	WORKDIR=
+	if [ -n "$ref" ] && [ "$ref" != null ]; then
+		WORKDIR=$(. /etc/default/openmediavault
+			. /usr/share/openmediavault/scripts/helper-functions
+			omv_get_sharedfolder_path "$ref")
+	fi
+}
+
+home_of() { getent passwd "$1" | cut -d: -f6; }
+
+# as_user <user> <dir> <command...>: run with the environment of the service.
+as_user() {
+	local user=$1 dir=$2 home
+	shift 2
+	home=$(home_of "$user")
+	runuser -u "$user" -- env -i HOME="$home" USER="$user" LOGNAME="$user" \
+		SHELL=/bin/bash TERM="${TERM:-dumb}" LANG=C.UTF-8 \
+		USE_BUILTIN_RIPGREP=0 DISABLE_AUTOUPDATER=1 \
+		PATH="$home/.local/bin:/usr/local/bin:/usr/bin:/bin" \
+		bash -c 'umask 0002; cd -- "$1" || exit 1; shift; exec "$@"' _ "$dir" "$@"
+}
+
+logged_in() {
+	as_user "$1" / timeout 30 claude auth status >/dev/null 2>&1 </dev/null
+}
+
+# These keys are written by Claude Code when the questions are answered. They
+# are only read here, never written.
+confirmed() {
+	jq -e --arg d "$2" \
+		'.remoteDialogSeen == true and (.projects // {} | to_entries | any(
+			.value.hasTrustDialogAccepted == true and
+			(.key == $d or (.key as $k | $d | startswith($k + "/")))))' \
+		"$(home_of "$1")/.claude.json" >/dev/null 2>&1
+}
+
+cmd_install() {
+	local tmp fprs
+	[ "$(id -u)" = 0 ] || die "Must be run as root."
+	case $(dpkg --print-architecture) in
+		amd64|arm64) ;;
+		*) die "Claude Code needs a 64-bit system (arm64 or amd64)." ;;
+	esac
+	load_config
+	export DEBIAN_FRONTEND=noninteractive
+	tmp=$(mktemp -d) || die "mktemp failed."
+	trap "rm -rf '$tmp'" EXIT
+
+	echo "Downloading the signing key ..."
+	curl -fsSL --retry 3 --max-time 60 "$KEY_URL" -o "$tmp/key.asc" ||
+		die "Can not download $KEY_URL."
+	fprs=$(GNUPGHOME=$tmp gpg --batch --with-colons --show-keys "$tmp/key.asc" 2>/dev/null |
+		awk -F: '$1 == "pub" { p = 1 } $1 == "sub" { p = 0 } $1 == "fpr" && p { print $10; p = 0 }')
+	[ "$fprs" = "$KEY_FPR" ] ||
+		die "Unexpected signing key fingerprint '$fprs'. Nothing was installed."
+	echo "Signing key verified: $KEY_FPR"
+	install -d -m 0755 /etc/apt/keyrings
+	install -m 0644 "$tmp/key.asc" "$KEY"
+	echo "deb [signed-by=$KEY] $REPO_URL/$CHANNEL $CHANNEL main" >"$LIST"
+	chmod 0644 "$LIST"
+
+	echo "Installing from the '$CHANNEL' channel ..."
+	apt-get -o DPkg::Lock::Timeout=120 -o Dir::Etc::sourcelist="$LIST" \
+		-o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0 update ||
+		die "apt-get update failed."
+	apt-get -o DPkg::Lock::Timeout=120 --yes install claude-code ||
+		die "Can not install the package 'claude-code'."
+	claude --version || die "Claude Code does not start on this system."
+	echo "Done."
+}
+
+cmd_uninstall() {
+	[ "$(id -u)" = 0 ] || die "Must be run as root."
+	export DEBIAN_FRONTEND=noninteractive
+	systemctl stop "$UNIT" 2>/dev/null
+	apt-get -o DPkg::Lock::Timeout=120 --yes remove claude-code ||
+		die "Can not remove the package 'claude-code'."
+	rm -f "$LIST" "$KEY"
+	echo "Done. Logins and session history have been kept."
+}
+
+# check <user> <dir> <spawnmode>: is everything ready to start the service?
+cmd_check() {
+	local user=$1 dir=$2 spawn=$3 home
+	have_claude || die "Claude Code is not installed. Press 'Install / Update' first."
+	home=$(home_of "$user")
+	[ -n "$home" ] && [ -d "$home" ] || die "The user '$user' has no home directory."
+	[ -d "$dir" ] || die "The folder '$dir' does not exist."
+	case $dir$home in
+		*[\"\\]*|*$'\n'*) die "Paths with quotes, backslashes or line breaks are not supported." ;;
+	esac
+	[ "$(realpath "$dir")" != "$(realpath "$home")" ] ||
+		die "The shared folder must not be the home directory of '$user'."
+	as_user "$user" / test -r "$dir" -a -w "$dir" -a -x "$dir" ||
+		die "The user '$user' needs read/write access to '$dir'."
+	if [ "$spawn" = worktree ]; then
+		as_user "$user" "$dir" git rev-parse --git-dir >/dev/null 2>&1 ||
+			die "The worktree mode needs a git repository that '$user' can use in '$dir'."
+	fi
+	logged_in "$user" && confirmed "$user" "$(realpath "$dir")" ||
+		die "The one-time setup is missing. Save with the service disabled, apply the changes and run 'sudo omv-claude-code setup' in a terminal."
+}
+
+cmd_setup() {
+	local dir
+	[ "$(id -u)" = 0 ] || die "Must be run as root."
+	[ -t 0 ] && [ -t 1 ] || die "Run this command in a terminal, e.g. via SSH."
+	have_claude || die "Claude Code is not installed. Press 'Install / Update' in the web interface first."
+	load_config
+	[ -n "$WORKDIR" ] || die "Select a shared folder in the web interface first."
+	[ -d "$WORKDIR" ] || die "The folder '$WORKDIR' does not exist."
+	as_user "$RUN_USER" / test -w "$WORKDIR" ||
+		die "The user '$RUN_USER' has no write access to '$WORKDIR'."
+	dir=$(realpath "$WORKDIR")
+	systemctl stop "$UNIT" 2>/dev/null
+
+	echo "User:   $RUN_USER"
+	echo "Folder: $dir"
+	if [ -e "$dir/.git" ] && ! as_user "$RUN_USER" "$dir" git status >/dev/null 2>&1; then
+		echo "NOTE: git refuses this repository for '$RUN_USER', probably because of its owner."
+	fi
+	# Ctrl+C must only end the claude process, not this script.
+	trap : INT
+	if ! logged_in "$RUN_USER"; then
+		echo
+		echo "== 1/2 Sign in with your Claude account =="
+		as_user "$RUN_USER" / claude auth login
+		logged_in "$RUN_USER" || die "The sign-in was not completed."
+	fi
+	if ! confirmed "$RUN_USER" "$dir"; then
+		echo
+		echo "== 2/2 Confirm Remote Control and the folder =="
+		echo "Read and answer the questions. When the session URL shows up, press Ctrl+C."
+		echo
+		as_user "$RUN_USER" "$dir" claude remote-control --spawn same-dir
+		confirmed "$RUN_USER" "$dir" || die "Remote Control or the folder was not confirmed."
+	fi
+	trap - INT
+	echo
+	if [ "$ENABLED" = true ]; then
+		systemctl start "$UNIT" && echo "Setup complete, the service has been started."
+	else
+		echo "Setup complete. Now enable the service in the web interface."
+	fi
+}
+
+cmd_status() {
+	load_config
+	if have_claude; then
+		echo "Claude Code:     $(claude --version 2>/dev/null || echo 'does not start')"
+	else
+		echo "Claude Code:     not installed"
+	fi
+	echo "Channel:         $CHANNEL"
+	echo "Architecture:    $(uname -m), page size $(getconf PAGESIZE)"
+	echo "Service:         $(systemctl is-active "$UNIT" 2>/dev/null) ($([ "$ENABLED" = true ] && echo enabled || echo disabled))"
+	echo "User:            $RUN_USER"
+	echo "Folder:          ${WORKDIR:-not selected}"
+	echo "Spawn mode:      $SPAWN"
+	have_claude || return 0
+	if logged_in "$RUN_USER"; then
+		echo "Login:           ok"
+		as_user "$RUN_USER" / timeout 30 claude auth status --text 2>/dev/null </dev/null |
+			grep '^Sign-in' | sed 's/^/                 /'
+	else
+		echo "Login:           missing"
+	fi
+	if [ -d "$WORKDIR" ] && confirmed "$RUN_USER" "$(realpath "$WORKDIR")"; then
+		echo "Folder trusted:  yes"
+	else
+		echo "Folder trusted:  no"
+	fi
+	return 0
+}
+
+case "${1:-}" in
+	install) cmd_install ;;
+	uninstall) cmd_uninstall ;;
+	check) [ $# = 4 ] || die "Usage: omv-claude-code check <user> <dir> <spawnmode>"; cmd_check "$2" "$3" "$4" ;;
+	setup) cmd_setup ;;
+	status) cmd_status ;;
+	*) echo "Usage: omv-claude-code install|uninstall|setup|status"; exit 2 ;;
+esac

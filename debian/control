@@ -1,0 +1,18 @@
+Source: openmediavault-claudecode
+Section: devel
+XB-Plugin-Section: utilities
+XB-Plugin-Architecture: amd64, arm64
+Priority: optional
+Maintainer: spyrotsk <441694+spyrotsk@users.noreply.github.com>
+Build-Depends: debhelper (>= 12)
+Standards-Version: 4.6.2
+Homepage: https://github.com/spyrotsk/openmediavault-claudecode
+
+Package: openmediavault-claudecode
+Architecture: all
+Depends: openmediavault (>= 8), curl, git, gnupg, jq, ripgrep, util-linux
+Priority: optional
+Description: openmediavault Claude Code plugin
+ Installs Claude Code from the signed Anthropic apt repository and runs its
+ Remote Control server as a systemd service on a shared folder. This is an
+ unofficial plugin.

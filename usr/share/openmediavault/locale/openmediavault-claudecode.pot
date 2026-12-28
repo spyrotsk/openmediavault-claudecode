@@ -1,0 +1,134 @@
+# Copyright (C) 2026 spyrotsk
+# This file is distributed under the same license as the openmediavault-claudecode package.
+msgid ""
+msgstr ""
+"Project-Id-Version: openmediavault-claudecode\n"
+"Report-Msgid-Bugs-To: https://github.com/spyrotsk/openmediavault-claudecode/issues\n"
+"POT-Creation-Date: 2026-12-28 23:30+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Accept file edits automatically"
+msgstr ""
+
+msgid "All sessions share the folder"
+msgstr ""
+
+msgid "Ask before edits and commands"
+msgstr ""
+
+msgid "Automatic"
+msgstr ""
+
+msgid "Claude Code"
+msgstr ""
+
+msgid "Claude Code gets the permissions of this user. Run the setup again after changing it."
+msgstr ""
+
+msgid "Deny everything that is not allowed in advance"
+msgstr ""
+
+msgid "Do you really want to remove Claude Code? Logins and session history are kept."
+msgstr ""
+
+msgid "Enabled"
+msgstr ""
+
+msgid "Every session needs memory. Keep this low on a Raspberry Pi. Ignored in single session mode."
+msgstr ""
+
+msgid "Install / Update"
+msgstr ""
+
+msgid "Installation"
+msgstr ""
+
+msgid "Latest"
+msgstr ""
+
+msgid "Logs"
+msgstr ""
+
+msgid "Max. sessions"
+msgstr ""
+
+msgid "One git worktree per session"
+msgstr ""
+
+msgid "Only the shared folder and the home directory of the user are writable, and sudo is blocked. Other files stay readable if the user has access to them."
+msgstr ""
+
+msgid "Permission mode"
+msgstr ""
+
+msgid "Plan only"
+msgstr ""
+
+msgid "Please wait ..."
+msgstr ""
+
+msgid "Protect the system"
+msgstr ""
+
+msgid "Release channel"
+msgstr ""
+
+msgid "Restart"
+msgstr ""
+
+msgid "Run as user"
+msgstr ""
+
+msgid "Save and apply, then press <em>Install / Update</em> to switch the channel."
+msgstr ""
+
+msgid "Session name"
+msgstr ""
+
+msgid "Sessions"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Shared folder"
+msgstr ""
+
+msgid "Shown in the session list of the Claude apps. Leave empty to use automatic names."
+msgstr ""
+
+msgid "Single session"
+msgstr ""
+
+msgid "Spawn mode"
+msgstr ""
+
+msgid "Stable (about one week behind)"
+msgstr ""
+
+msgid "Start with a letter or digit. Only letters without accents, digits, spaces and . _ @ ( ) - are allowed."
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "The folder Claude Code works in. The selected user needs read/write access."
+msgstr ""
+
+msgid "The service has been restarted."
+msgstr ""
+
+msgid "To get started, press <em>Install / Update</em>, then select the shared folder, save and apply the changes. Run <em>sudo omv-claude-code setup</em> once in a terminal to sign in, and finally enable the service here."
+msgstr ""
+
+msgid "Uninstall"
+msgstr ""
+
+msgid "Updated Claude Code settings."
+msgstr ""

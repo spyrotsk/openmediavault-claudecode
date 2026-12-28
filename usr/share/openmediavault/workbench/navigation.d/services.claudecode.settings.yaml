@@ -1,0 +1,8 @@
+version: "1.0"
+type: navigation-item
+data:
+  path: "services.claudecode.settings"
+  position: 10
+  text: _("Settings")
+  icon: "mdi:cog"
+  url: "/services/claudecode/settings"

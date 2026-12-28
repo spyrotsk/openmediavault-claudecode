@@ -1,0 +1,63 @@
+#!/bin/sh
+#
+# This file is part of openmediavault-claudecode.
+#
+# @license   https://www.gnu.org/licenses/gpl.html GPL Version 3
+# @author    spyrotsk
+# @copyright Copyright (c) 2026 spyrotsk
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+set -e
+
+. /etc/default/openmediavault
+. /usr/share/openmediavault/scripts/helper-functions
+
+case "$1" in
+	configure)
+		# Dedicated unprivileged user that runs the service by default.
+		if ! omv_user_id_exists claude-code; then
+			echo "Adding 'claude-code' user ..."
+			useradd --system --gid users --create-home \
+				--home-dir /var/lib/claude-code \
+				--shell /usr/sbin/nologin claude-code
+			chmod 0700 /var/lib/claude-code
+		fi
+
+		dpkg-trigger update-workbench
+
+		echo "Updating configuration database ..."
+		omv-confdbadm create "conf.service.claudecode"
+		if [ -n "$2" ]; then
+			omv-confdbadm migrate "conf.service.claudecode" "$2"
+		fi
+	;;
+
+	triggered)
+		# The claude binary was replaced: move the service to the new version.
+		if [ -x /usr/bin/claude ]; then
+			systemctl try-restart claude-code-remote.service || true
+		fi
+	;;
+
+	abort-upgrade|abort-remove|abort-deconfigure)
+	;;
+
+	*)
+		echo "postinst called with unknown argument '$1'" >&2
+		exit 1
+	;;
+esac
+
+exit 0

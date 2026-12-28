@@ -1,0 +1,8 @@
+version: "1.0"
+type: navigation-item
+data:
+  path: "services.claudecode.logs"
+  position: 30
+  text: _("Logs")
+  icon: "mdi:text-box-outline"
+  url: "/services/claudecode/logs"
