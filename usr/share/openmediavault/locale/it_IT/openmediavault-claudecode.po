@@ -17,8 +17,20 @@ msgstr ""
 msgid "Accept file edits automatically"
 msgstr "Accetta automaticamente le modifiche ai file"
 
+msgid "Access"
+msgstr "Accesso"
+
+msgid "Additional shared folders"
+msgstr "Cartelle condivise aggiuntive"
+
+msgid "All other shared folders are hidden from Claude Code. The permissions of the shared folders are not changed, the user needs access to them as well. A shared folder also reveals everything inside it, which can be the entire disk."
+msgstr "Tutte le altre cartelle condivise sono invisibili a Claude Code. I permessi delle cartelle non cambiano: anche l'utente deve potervi accedere. Una cartella rende visibile tutto il suo contenuto, che può essere l'intero disco."
+
 msgid "All sessions share the folder"
 msgstr "Tutte le sessioni condividono la cartella"
+
+msgid "Also reveals"
+msgstr "Mostra anche"
 
 msgid "Ask before edits and commands"
 msgstr "Chiedi prima di modifiche e comandi"
@@ -32,6 +44,9 @@ msgstr "Claude Code"
 msgid "Claude Code gets the permissions of this user. Run the setup again after changing it."
 msgstr "Claude Code ottiene i permessi di questo utente. Se lo cambi, ripeti il setup."
 
+msgid "Claude Code only sees the shared folder, the home directory of the user and read-only system files, and sudo is blocked. If disabled, it sees everything the user has access to."
+msgstr "Claude Code vede solo la cartella condivisa, la home dell'utente e i file di sistema in sola lettura, e sudo è bloccato. Se disattivi l'opzione, vede tutto ciò a cui l'utente ha accesso."
+
 msgid "Deny everything that is not allowed in advance"
 msgstr "Nega tutto ciò che non è già consentito"
 
@@ -41,8 +56,14 @@ msgstr "Vuoi davvero rimuovere Claude Code? Accessi e cronologia delle sessioni 
 msgid "Enabled"
 msgstr "Abilitato"
 
+msgid "Entire disk"
+msgstr "Disco intero"
+
 msgid "Every session needs memory. Keep this low on a Raspberry Pi. Ignored in single session mode."
 msgstr "Ogni sessione occupa memoria: su un Raspberry Pi tieni un valore basso. Ignorato con la sessione singola."
+
+msgid "Hidden"
+msgstr "Nascosta"
 
 msgid "Install / Update"
 msgstr "Installa / Aggiorna"
@@ -59,11 +80,11 @@ msgstr "Log"
 msgid "Max. sessions"
 msgstr "Numero massimo di sessioni"
 
+msgid "Name"
+msgstr "Nome"
+
 msgid "One git worktree per session"
 msgstr "Un worktree git per sessione"
-
-msgid "Only the shared folder and the home directory of the user are writable, and sudo is blocked. Other files stay readable if the user has access to them."
-msgstr "Sono scrivibili solo la cartella condivisa e la home dell'utente, e sudo è bloccato. Gli altri file restano leggibili se l'utente vi ha accesso."
 
 msgid "Permission mode"
 msgstr "Modalità dei permessi"
@@ -76,6 +97,12 @@ msgstr "Attendi..."
 
 msgid "Protect the system"
 msgstr "Proteggi il sistema"
+
+msgid "Read-only"
+msgstr "Sola lettura"
+
+msgid "Read/Write"
+msgstr "Lettura/Scrittura"
 
 msgid "Release channel"
 msgstr "Canale di rilascio"

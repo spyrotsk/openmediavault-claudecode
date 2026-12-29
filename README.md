@@ -14,7 +14,7 @@ used from claude.ai/code or the Claude mobile app. This is an unofficial plugin.
 
 ## Installation
 
-    sudo apt install ./openmediavault-claudecode_8.0.1-1_all.deb
+    sudo apt install ./openmediavault-claudecode_8.0.2-1_all.deb
 
 1. Go to **Services | Claude Code | Settings** and press **Install / Update**.
 2. Select the shared folder and the user. Leave the service disabled, save and apply
@@ -37,8 +37,17 @@ Replace `claude-code` if another user is selected:
 ## Notes
 
 - The default user `claude-code` belongs to the group `users` and can read the shared
-  folders this group has access to. With **Protect the system** enabled, only the
-  selected shared folder and the home directory of the user are writable.
+  folders this group has access to.
+- With **Protect the system** enabled, Claude Code only sees the selected shared
+  folder, the home directory of the user and the system files it needs, which are
+  read-only. All other shared folders and disks are hidden. Make more of them
+  available under **Additional shared folders**, either read-only or read/write.
+  This does not change the permissions of the shared folders. A shared folder also
+  reveals everything inside it. The column **Also reveals** shows other shared
+  folders inside it and whether it is the entire disk.
+- With **Protect the system** disabled, nothing is hidden and the list is ignored.
+- `sudo omv-claude-code setup` runs outside of this protection, so press Ctrl+C as
+  soon as the session URL shows up. Members of the group `docker` can bypass it.
 - Claude Code is updated via apt, so updates also show up in **Update Management**.
   The service is restarted after an update, which interrupts running work.
 - The `bypassPermissions` mode is not available on purpose.

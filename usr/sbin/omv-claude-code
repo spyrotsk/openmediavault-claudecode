@@ -34,20 +34,31 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 have_claude() { command -v claude >/dev/null 2>&1; }
 
 load_config() {
-	local json ref
+	local json ref access
 	json=$(omv-confdbadm read conf.service.claudecode) || die "Can not read the plugin configuration."
 	CHANNEL=$(jq -r .channel <<<"$json")
 	RUN_USER=$(jq -r .username <<<"$json")
 	ENABLED=$(jq -r .enable <<<"$json")
 	SPAWN=$(jq -r .spawnmode <<<"$json")
+	CONFINE=$(jq -r .confine <<<"$json")
 	ref=$(jq -r .sharedfolderref <<<"$json")
 	WORKDIR=
 	if [ -n "$ref" ] && [ "$ref" != null ]; then
-		WORKDIR=$(. /etc/default/openmediavault
-			. /usr/share/openmediavault/scripts/helper-functions
-			omv_get_sharedfolder_path "$ref")
+		WORKDIR=$(sharedfolder_path "$ref")
 	fi
+	# Lines of '<access> <path>'.
+	FOLDERS=$(jq -r '.sharedfolders.sharedfolder? // [] | .[] |
+		"\(.access) \(.sharedfolderref)"' <<<"$json" |
+		while read -r access ref; do
+			echo "$access $(sharedfolder_path "$ref")"
+		done)
 }
+
+sharedfolder_path() (
+	. /etc/default/openmediavault
+	. /usr/share/openmediavault/scripts/helper-functions
+	omv_get_sharedfolder_path "$1"
+)
 
 home_of() { getent passwd "$1" | cut -d: -f6; }
 
@@ -122,16 +133,22 @@ cmd_uninstall() {
 	echo "Done. Logins and session history have been kept."
 }
 
-# check <user> <dir> <spawnmode>: is everything ready to start the service?
+# check <user> <dir> <spawnmode> [<additional dir>...]: is everything ready to
+# start the service?
 cmd_check() {
-	local user=$1 dir=$2 spawn=$3 home
+	local user=$1 dir=$2 spawn=$3 home path
+	shift 3
 	have_claude || die "Claude Code is not installed. Press 'Install / Update' first."
 	home=$(home_of "$user")
 	[ -n "$home" ] && [ -d "$home" ] || die "The user '$user' has no home directory."
 	[ -d "$dir" ] || die "The folder '$dir' does not exist."
-	case $dir$home in
-		*[\"\\]*|*$'\n'*) die "Paths with quotes, backslashes or line breaks are not supported." ;;
-	esac
+	for path in "$home" "$dir" "$@"; do
+		case $path in
+			*[\"\\]*|*$'\n'*) die "Paths with quotes, backslashes or line breaks are not supported." ;;
+		esac
+		# This would make everything visible.
+		[ "$(realpath -m "$path")" != / ] || die "The root directory can not be used as a folder."
+	done
 	[ "$(realpath "$dir")" != "$(realpath "$home")" ] ||
 		die "The shared folder must not be the home directory of '$user'."
 	as_user "$user" / test -r "$dir" -a -w "$dir" -a -x "$dir" ||
@@ -187,7 +204,26 @@ cmd_setup() {
 	fi
 }
 
+# A shared folder can be the root of a file system.
+entire_disk() {
+	[ -n "$1" ] && mountpoint -q "$1" && echo " (WARNING: this is the entire disk)"
+}
+
+# Look at the running service instead of trusting the configuration.
+isolation() {
+	local pid
+	pid=$(systemctl show --property=MainPID --value "$UNIT" 2>/dev/null)
+	if [ "${pid:-0}" = 0 ]; then
+		echo "unknown, the service is not running"
+	elif [ "$(stat --file-system --format=%T "/proc/$pid/root/" 2>/dev/null)" = tmpfs ]; then
+		echo "hidden"
+	else
+		echo "VISIBLE"
+	fi
+}
+
 cmd_status() {
+	local access path note
 	load_config
 	if have_claude; then
 		echo "Claude Code:     $(claude --version 2>/dev/null || echo 'does not start')"
@@ -198,7 +234,22 @@ cmd_status() {
 	echo "Architecture:    $(uname -m), page size $(getconf PAGESIZE)"
 	echo "Service:         $(systemctl is-active "$UNIT" 2>/dev/null) ($([ "$ENABLED" = true ] && echo enabled || echo disabled))"
 	echo "User:            $RUN_USER"
-	echo "Folder:          ${WORKDIR:-not selected}"
+	echo "Folder:          ${WORKDIR:-not selected}$(entire_disk "$WORKDIR")"
+	if [ "$CONFINE" = true ]; then
+		while read -r access path; do
+			[ -n "$path" ] || continue
+			note=
+			if [ ! -d "$path" ]; then
+				note=" (does not exist)"
+			elif ! as_user "$RUN_USER" / test -r "$path" -a -x "$path"; then
+				note=" (no permission for $RUN_USER)"
+			elif [ "$access" = rw ] && ! as_user "$RUN_USER" / test -w "$path"; then
+				note=" (no write permission for $RUN_USER)"
+			fi
+			echo "Also visible:    $path [$access]$note$(entire_disk "$path")"
+		done <<<"$FOLDERS"
+	fi
+	echo "Other folders:   $(isolation)"
 	echo "Spawn mode:      $SPAWN"
 	have_claude || return 0
 	if logged_in "$RUN_USER"; then
@@ -219,7 +270,7 @@ cmd_status() {
 case "${1:-}" in
 	install) cmd_install ;;
 	uninstall) cmd_uninstall ;;
-	check) [ $# = 4 ] || die "Usage: omv-claude-code check <user> <dir> <spawnmode>"; cmd_check "$2" "$3" "$4" ;;
+	check) [ $# -ge 4 ] || die "Usage: omv-claude-code check <user> <dir> <spawnmode> [<dir>...]"; shift; cmd_check "$@" ;;
 	setup) cmd_setup ;;
 	status) cmd_status ;;
 	*) echo "Usage: omv-claude-code install|uninstall|setup|status"; exit 2 ;;

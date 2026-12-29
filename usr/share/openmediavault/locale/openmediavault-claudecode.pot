@@ -16,7 +16,19 @@ msgstr ""
 msgid "Accept file edits automatically"
 msgstr ""
 
+msgid "Access"
+msgstr ""
+
+msgid "Additional shared folders"
+msgstr ""
+
+msgid "All other shared folders are hidden from Claude Code. The permissions of the shared folders are not changed, the user needs access to them as well. A shared folder also reveals everything inside it, which can be the entire disk."
+msgstr ""
+
 msgid "All sessions share the folder"
+msgstr ""
+
+msgid "Also reveals"
 msgstr ""
 
 msgid "Ask before edits and commands"
@@ -31,6 +43,9 @@ msgstr ""
 msgid "Claude Code gets the permissions of this user. Run the setup again after changing it."
 msgstr ""
 
+msgid "Claude Code only sees the shared folder, the home directory of the user and read-only system files, and sudo is blocked. If disabled, it sees everything the user has access to."
+msgstr ""
+
 msgid "Deny everything that is not allowed in advance"
 msgstr ""
 
@@ -40,7 +55,13 @@ msgstr ""
 msgid "Enabled"
 msgstr ""
 
+msgid "Entire disk"
+msgstr ""
+
 msgid "Every session needs memory. Keep this low on a Raspberry Pi. Ignored in single session mode."
+msgstr ""
+
+msgid "Hidden"
 msgstr ""
 
 msgid "Install / Update"
@@ -58,10 +79,10 @@ msgstr ""
 msgid "Max. sessions"
 msgstr ""
 
-msgid "One git worktree per session"
+msgid "Name"
 msgstr ""
 
-msgid "Only the shared folder and the home directory of the user are writable, and sudo is blocked. Other files stay readable if the user has access to them."
+msgid "One git worktree per session"
 msgstr ""
 
 msgid "Permission mode"
@@ -74,6 +95,12 @@ msgid "Please wait ..."
 msgstr ""
 
 msgid "Protect the system"
+msgstr ""
+
+msgid "Read-only"
+msgstr ""
+
+msgid "Read/Write"
 msgstr ""
 
 msgid "Release channel"

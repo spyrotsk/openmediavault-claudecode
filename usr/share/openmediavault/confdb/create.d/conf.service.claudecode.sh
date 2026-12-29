@@ -34,6 +34,7 @@ if ! omv_config_exists "/config/services/claudecode"; then
 	omv_config_add_key "/config/services/claudecode" "capacity" "4"
 	omv_config_add_key "/config/services/claudecode" "permissionmode" "default"
 	omv_config_add_key "/config/services/claudecode" "confine" "1"
+	omv_config_add_node "/config/services/claudecode" "sharedfolders"
 fi
 
 exit 0
