@@ -1,6 +1,21 @@
 {%- set home = salt['user.info'](config.username).home -%}
 {%- set sf_path = salt['omv_conf.get_sharedfolder_path'](config.sharedfolderref) -%}
 {%- set sf_mnt_path = salt['omv_conf.get_sharedfolder_mount_path'](config.sharedfolderref) -%}
+{#- Colons separate source and destination in bind mounts. -#}
+{%- macro bind(path, prefix='') -%}
+"{{ prefix }}{{ path | escape_percent | replace(':', '\\:') }}"
+{%- endmacro -%}
+{%- set folders = [] -%}
+{%- if config.confine | to_bool -%}
+{%- for folder in (config.sharedfolders or {}).get('sharedfolder', []) -%}
+{%- if folder.sharedfolderref != config.sharedfolderref -%}
+{%- set _ = folders.append({
+  'path': salt['omv_conf.get_sharedfolder_path'](folder.sharedfolderref),
+  'mntpath': salt['omv_conf.get_sharedfolder_mount_path'](folder.sharedfolderref),
+  'access': folder.access}) -%}
+{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
 {{ pillar['headers']['multiline'] -}}
 [Unit]
 Description=Claude Code Remote Control
@@ -8,6 +23,9 @@ Documentation=https://code.claude.com/docs/en/remote-control
 Wants=network-online.target
 After=network-online.target
 RequiresMountsFor="{{ sf_mnt_path | escape_percent }}"
+{%- for folder in folders %}
+WantsMountsFor="{{ folder.mntpath | escape_percent }}"
+{%- endfor %}
 StartLimitIntervalSec=0
 
 [Service]
@@ -39,11 +57,26 @@ RestartMaxDelaySec=600
 Nice=5
 OOMScoreAdjust=500
 {%- if config.confine | to_bool %}
-# Everything except the shared folder and the home directory is read-only.
+# Start with an empty file system and add only what is listed here, so that
+# new disks and shared folders are hidden by default. Do not combine this with
+# ProtectSystem=strict or ReadWritePaths=/, systemd would then silently keep the
+# real root file system.
 NoNewPrivileges=true
-ProtectSystem=strict
+MountAPIVFS=true
 PrivateTmp=true
-ReadWritePaths="{{ home | escape_percent }}" "{{ sf_path | escape_percent }}"
+TemporaryFileSystem=/:ro
+BindReadOnlyPaths=/etc /run /usr /var -/bin -/lib -/lib64 -/opt -/sbin
+BindPaths={{ bind(home) }} {{ bind(sf_path) }}
+{%- if folders %}
+# A missing additional folder must not prevent the service from starting.
+{%- endif %}
+{%- for folder in folders %}
+{%- if folder.access == 'rw' %}
+BindPaths={{ bind(folder.path, '-') }}
+{%- else %}
+BindReadOnlyPaths={{ bind(folder.path, '-') }}
+{%- endif %}
+{%- endfor %}
 {%- endif %}
 
 [Install]

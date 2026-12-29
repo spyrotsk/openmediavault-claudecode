@@ -46,8 +46,56 @@ data:
       - type: checkbox
         name: confine
         label: _("Protect the system")
-        hint: _("Only the shared folder and the home directory of the user are writable, and sudo is blocked. Other files stay readable if the user has access to them.")
+        hint: _("Claude Code only sees the shared folder, the home directory of the user and read-only system files, and sudo is blocked. If disabled, it sees everything the user has access to.")
         value: true
+      - type: datatable
+        name: sharedfolders
+        label: _("Additional shared folders")
+        hint: _("All other shared folders are hidden from Claude Code. The permissions of the shared folders are not changed, the user needs access to them as well. A shared folder also reveals everything inside it, which can be the entire disk.")
+        columns:
+          - name: _("Name")
+            prop: name
+            flexGrow: 1
+            sortable: true
+          - name: _("Also reveals")
+            prop: includes
+            flexGrow: 1
+            cellTemplateName: chip
+            cellTemplateConfig:
+              class: omv-background-color-pair-orange
+              map:
+                "/":
+                  value: _("Entire disk")
+                  class: omv-background-color-pair-red
+          - name: _("Access")
+            prop: access
+            flexGrow: 2
+            sortable: true
+            cellTemplateName: buttonToggle
+            cellTemplateConfig:
+              allowNone: false
+              buttons:
+                - value: none
+                  text: _("Hidden")
+                - value: ro
+                  text: _("Read-only")
+                - value: rw
+                  text: _("Read/Write")
+        hasActionBar: true
+        hasSearchField: true
+        selectionType: none
+        limit: 10
+        sorters:
+          - dir: asc
+            prop: name
+        valueType: object
+        value: []
+        modifiers:
+          - type: visible
+            constraint:
+              operator: truthy
+              arg0:
+                prop: confine
       - type: divider
         title: _("Sessions")
       - type: textInput

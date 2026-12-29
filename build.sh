@@ -40,5 +40,5 @@ cp debian/openmediavault-claudecode.triggers "$root/DEBIAN/triggers"
 for f in postinst prerm postrm; do install -m 0755 "debian/openmediavault-claudecode.$f" "$root/DEBIAN/$f"; done
 find "$root/usr" "$root/srv" -type d -exec chmod 0755 {} +
 find "$root/usr" "$root/srv" -type f -exec chmod 0644 {} +
-chmod 0755 "$root/usr/sbin/omv-claude-code" "$root"/usr/share/openmediavault/confdb/create.d/*.sh
+chmod 0755 "$root/usr/sbin/omv-claude-code" "$root"/usr/share/openmediavault/confdb/*.d/*.sh
 dpkg-deb --root-owner-group --build "$root" "../openmediavault-claudecode_${version}_all.deb"

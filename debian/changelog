@@ -1,3 +1,15 @@
+openmediavault-claudecode (8.0.2-1) stable; urgency=low
+
+  * Hide all shared folders and disks from Claude Code if 'Protect the system'
+    is enabled, except for the shared folder it works in.
+  * Additional shared folders can be made available in the settings, either
+    read-only or read/write.
+  * Show in the settings and in the status if an additional shared folder is the
+    entire disk. The settings also list other shared folders it contains.
+  * Show the visible folders in the status.
+
+ -- spyrotsk <441694+spyrotsk@users.noreply.github.com>  Tue, 29 Dec 2026 00:10:00 +0000
+
 openmediavault-claudecode (8.0.1-1) stable; urgency=low
 
   * Provide the translation template and complete the Italian translation.
