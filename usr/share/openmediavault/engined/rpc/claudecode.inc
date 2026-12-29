@@ -45,6 +45,17 @@ class OMVRpcServiceClaudeCode extends \OMV\Rpc\ServiceAbstract
         $this->registerMethod("restart");
     }
 
+    private function getConfigObject()
+    {
+        $db = \OMV\Config\Database::getInstance();
+        $object = $db->get("conf.service.claudecode");
+        // An empty XML node is loaded as an empty string.
+        if ($object->isEmpty("sharedfolders")) {
+            $object->reset("sharedfolders");
+        }
+        return $object;
+    }
+
     private function assertAdmin($context)
     {
         $this->validateMethodContext($context, [
@@ -55,9 +66,54 @@ class OMVRpcServiceClaudeCode extends \OMV\Rpc\ServiceAbstract
     public function get($params, $context)
     {
         $this->assertAdmin($context);
-        return \OMV\Rpc\Rpc::call("Config", "get", [
-            "id" => "conf.service.claudecode"
-        ], $context);
+        $db = \OMV\Config\Database::getInstance();
+        $object = $this->getConfigObject();
+        $result = $object->getAssoc();
+        $access = array_column(
+            $result['sharedfolders']['sharedfolder'],
+            "access",
+            "sharedfolderref"
+        );
+        $names = [];
+        $paths = [];
+        foreach ($db->get("conf.system.sharedfolder") as $sfObject) {
+            $uuid = $sfObject->get("uuid");
+            if ($uuid === $result['sharedfolderref']) {
+                continue;
+            }
+            $names[$uuid] = $sfObject->get("name");
+            // The file system and the normalized path on it.
+            $paths[$uuid] = $sfObject->get("mntentref") . "/";
+            foreach (explode("/", $sfObject->get("reldirpath")) as $part) {
+                if (!in_array($part, ["", "."], true)) {
+                    $paths[$uuid] .= $part . "/";
+                }
+            }
+        }
+        // List all shared folders, so that the user sees what is hidden.
+        $result['sharedfolders'] = [];
+        foreach ($names as $uuid => $name) {
+            // A shared folder can contain others or be the entire disk.
+            $includes = [];
+            if (1 === substr_count($paths[$uuid], "/")) {
+                $includes[] = "/";
+            }
+            foreach ($paths as $otherUuid => $path) {
+                if ($otherUuid !== $uuid && str_starts_with(
+                    $path,
+                    $paths[$uuid]
+                )) {
+                    $includes[] = $names[$otherUuid];
+                }
+            }
+            $result['sharedfolders'][] = [
+                "sharedfolderref" => $uuid,
+                "name" => $name,
+                "includes" => $includes,
+                "access" => $access[$uuid] ?? "none"
+            ];
+        }
+        return $result;
     }
 
     public function set($params, $context)
@@ -73,6 +129,29 @@ class OMVRpcServiceClaudeCode extends \OMV\Rpc\ServiceAbstract
                 $params['username']
             );
         }
+        $object = $this->getConfigObject();
+        $paths = [];
+        if (array_key_exists("sharedfolders", $params)) {
+            // Only the visible folders are stored.
+            $folders = [];
+            foreach ($params['sharedfolders'] as $folder) {
+                $uuid = $folder['sharedfolderref'];
+                if (!in_array($folder['access'], ["ro", "rw"], true) ||
+                        $uuid === $params['sharedfolderref']) {
+                    continue;
+                }
+                // Throws an exception if the shared folder does not exist.
+                $paths[$uuid] = \OMV\Rpc\Rpc::call("ShareMgmt", "getPath", [
+                    "uuid" => $uuid
+                ], $context);
+                $folders[$uuid] = [
+                    "sharedfolderref" => $uuid,
+                    "access" => $folder['access']
+                ];
+            }
+            $object->set("sharedfolders.sharedfolder", array_values($folders));
+            unset($params['sharedfolders']);
+        }
         // Skip the checks for disabled services, otherwise they could not
         // be stopped, and the setup could not be prepared.
         if (!empty($params['enable'])) {
@@ -86,13 +165,13 @@ class OMVRpcServiceClaudeCode extends \OMV\Rpc\ServiceAbstract
                 "check",
                 $params['username'],
                 $path,
-                $params['spawnmode']
+                $params['spawnmode'],
+                ...array_values($paths)
             ]);
         }
-        return \OMV\Rpc\Rpc::call("Config", "set", [
-            "id" => "conf.service.claudecode",
-            "data" => $params
-        ], $context);
+        $object->setAssoc($params);
+        \OMV\Config\Database::getInstance()->set($object);
+        return $this->get([], $context);
     }
 
     /**

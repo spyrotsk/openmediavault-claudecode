@@ -42,6 +42,10 @@ case "$1" in
 		if [ -n "$2" ]; then
 			omv-confdbadm migrate "conf.service.claudecode" "$2"
 		fi
+		# The hidden shared folders need a new systemd unit.
+		if dpkg --compare-versions "$2" lt-nl "8.0.2"; then
+			omv_module_set_dirty claudecode
+		fi
 	;;
 
 	triggered)

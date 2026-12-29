@@ -44,16 +44,20 @@ class ClaudeCode extends \OMV\Engine\Module\ServiceAbstract implements \OMV\Engi
     }
 
     /**
-     * Mark the module as dirty if the used shared folder has been modified.
+     * Mark the module as dirty if one of the used shared folders has been modified.
      */
     final public function onModifySharedFolder($type, $path, $object)
     {
         $db = \OMV\Config\Database::getInstance();
-        if (true === $db->exists("conf.service.claudecode", [
-            "operator" => "stringEquals",
-            "arg0" => "sharedfolderref",
-            "arg1" => $object['uuid']
-        ])) {
+        $config = $db->get("conf.service.claudecode");
+        $refs = [$config->get("sharedfolderref")];
+        if (!$config->isEmpty("sharedfolders")) {
+            $refs = array_merge($refs, array_column(
+                $config->get("sharedfolders.sharedfolder"),
+                "sharedfolderref"
+            ));
+        }
+        if (in_array($object['uuid'], $refs, true)) {
             $this->setDirty();
         }
     }

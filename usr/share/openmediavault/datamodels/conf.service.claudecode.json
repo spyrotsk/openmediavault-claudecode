@@ -54,6 +54,28 @@
 		"confine": {
 			"type": "boolean",
 			"default": true
+		},
+		"sharedfolders": {
+			"type": "object",
+			"properties": {
+				"sharedfolder": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"sharedfolderref": {
+								"type": "string",
+								"format": "uuidv4"
+							},
+							"access": {
+								"type": "string",
+								"enum": [ "ro", "rw" ],
+								"default": "ro"
+							}
+						}
+					}
+				}
+			}
 		}
 	}
 }
